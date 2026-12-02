@@ -583,6 +583,13 @@ hr{border:none;border-top:1px solid var(--border);margin:1rem 0}
       <div class="page-header"><div class="page-title">Clientes</div><div class="page-sub">Historial y estadísticas por cliente</div></div>
       <div class="metrics" id="clientes-metrics"></div>
       <div class="card">
+        <div class="card-title"><span class="icon">✈️</span> Club de millas</div>
+        <label class="cp-chk" style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px"><input type="checkbox" id="millas-doble-hoy" onchange="toggleMillasDobles(this.checked)"> Millas dobles hoy</label>
+        <div class="cp-nota" id="millas-doble-nota" style="margin-bottom:12px">Activalo los días que quieras dar el doble de millas. Se apaga solo a medianoche.</div>
+        <div class="metrics" id="millas-metrics"></div>
+        <div class="table-wrap" style="max-height:420px;overflow-y:auto"><table><thead style="position:sticky;top:0;background:var(--surface);z-index:1"><tr><th>Socio</th><th>Celular</th><th>Millas</th><th>Próximo vencimiento</th><th>Próximo premio</th></tr></thead><tbody id="millas-tabla"></tbody></table></div>
+      </div>
+      <div class="card">
         <div class="card-title"><span class="icon">⚡</span> Clientes frecuentes</div>
         <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Pedidos</th><th>Ticket prom.</th><th>Favorita</th><th>Método usual</th><th>Clasificación</th><th>Total gastado</th><th>Último pedido</th></tr></thead><tbody id="clientes-tabla"></tbody></table></div>
       </div>
@@ -1108,6 +1115,8 @@ function iniciarSuscripcionesFirestore() {
         });
         desuscribirColecciones.push(unsub);
     });
+    // Configuración del club de millas (millas dobles): config/millas, la lee también la app de caja.
+    desuscribirColecciones.push(onSnapshot(doc(fsDb, 'config', 'millas'), s => { window.db.millasCfg = s.exists() ? s.data() : null; window.render(); }, e => console.warn('config/millas', e)));
 }
 
 window.showSection = function(id) {
@@ -2640,15 +2649,44 @@ function renderReportes() { const incluye=filtroReporte(), ventas=window.db.vent
 function renderCaja() { const cajas=window.db.cajas.slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')), abierta=cajas.find(c=>c.estado==='abierta'), hoy=window.getHoy(); const balance=abierta?calcularCaja(abierta):null; document.getElementById('caja-estado').innerHTML=abierta?`<div class="card-title">Caja abierta · ${abierta.fecha}</div><div class="metrics" style="margin:0"><div class="metric"><div class="metric-label">Fondo inicial</div><div class="metric-value">${window.fmt(abierta.inicial)}</div></div><div class="metric"><div class="metric-label">Ventas del día</div><div class="metric-value green">${window.fmt(balance.ventas)}</div></div><div class="metric"><div class="metric-label">Egresos del día</div><div class="metric-value amber">${window.fmt(balance.gastos)}</div></div><div class="metric"><div class="metric-label">Efectivo esperado</div><div class="metric-value neutral">${window.fmt(balance.esperado)}</div></div></div>`:`<div class="card-title">No hay caja abierta</div><div class="page-sub">Abrí la caja para controlar el turno de hoy.</div>`; document.getElementById('caja-tabla').innerHTML=cajas.filter(c=>c.estado==='cerrada').map(c=>`<tr><td>${c.fecha}</td><td>${window.fmt(c.inicial)}</td><td>${window.fmt(c.ventas)}</td><td>${window.fmt(c.gastos)}</td><td>${window.fmt(c.esperado)}</td><td>${window.fmt(c.final)}</td><td class="${c.diferencia>=0?'green':'red'}">${window.fmt(c.diferencia)}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Sin cierres registrados.</td></tr>'; }
 function calcularCaja(caja) { const ventas=window.db.ventas.filter(v=>v.fecha===caja.fecha).reduce((s,v)=>s+(v.total||0),0), gastos=window.db.gastos.filter(g=>g.fecha===caja.fecha).reduce((s,g)=>s+(g.monto||0),0); return {ventas,gastos,esperado:(caja.inicial||0)+ventas-gastos}; }
 
+// ===== Club de millas (los datos los escribe la app de caja: clientes/{id}.paquetes) =====
+const PREMIOS_MILLAS = [{ m: 20, n: 'Aderezo extra' }, { m: 30, n: 'Topping de bacon' }, { m: 100, n: 'Papas o bebida' }, { m: 200, n: 'Hamburguesa simple con papas' }];
+const escM = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function paquetesVigentesM(c) { const ahora = Date.now(); return (c.paquetes || []).filter(p => (p.restan || 0) > 0 && p.vence > ahora).sort((a, b) => a.vence - b.vence); }
+window.toggleMillasDobles = async function (activar) {
+    try { await setDoc(doc(fsDb, 'config', 'millas'), { dobleFecha: activar ? window.getHoy() : null, actualizadoEn: Date.now() }, { merge: true }); }
+    catch (e) { console.error(e); alert('No se pudo guardar. Puede que las reglas de Firebase no permitan escribir en "config".'); renderMillas(); }
+};
+function renderMillas() {
+    const chk = document.getElementById('millas-doble-hoy'); if (!chk) return;
+    const activas = window.db.millasCfg?.dobleFecha === window.getHoy();
+    chk.checked = activas;
+    document.getElementById('millas-doble-nota').innerHTML = activas ? '<strong style="color:var(--accent-text)">✈️ Hoy cada pedido suma el doble de millas.</strong> Se apaga solo a medianoche.' : 'Activalo los días que quieras dar el doble de millas. Se apaga solo a medianoche.';
+    const ahora = Date.now(), semana = ahora + 7 * 864e5;
+    const socios = (window.db.clientes || []).filter(c => c.millasAlta).map(c => { const vig = paquetesVigentesM(c); const saldo = vig.reduce((a, p) => a + p.restan, 0); const prox = vig[0]; const venceProx = prox ? vig.filter(p => new Date(p.vence).toDateString() === new Date(prox.vence).toDateString()).reduce((a, p) => a + p.restan, 0) : 0; return { c, saldo, prox, venceProx }; }).sort((a, b) => b.saldo - a.saldo);
+    const totalVig = socios.reduce((a, s) => a + s.saldo, 0);
+    const porVencer = socios.filter(s => s.prox && s.prox.vence <= semana).length;
+    const conPremio = socios.filter(s => s.saldo >= PREMIOS_MILLAS[0].m).length;
+    document.getElementById('millas-metrics').innerHTML = `<div class="metric"><div class="metric-label">Socios</div><div class="metric-value neutral">${socios.length}</div></div><div class="metric"><div class="metric-label">Millas vigentes</div><div class="metric-value green">${totalVig.toLocaleString('es-AR')}</div></div><div class="metric"><div class="metric-label">Pueden canjear</div><div class="metric-value blue">${conPremio}</div></div><div class="metric"><div class="metric-label">Vencen en 7 días</div><div class="metric-value ${porVencer ? 'red' : 'neutral'}">${porVencer}</div></div>`;
+    const f = ms => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+    document.getElementById('millas-tabla').innerHTML = socios.map(({ c, saldo, prox, venceProx }) => {
+        const sig = PREMIOS_MILLAS.find(p => p.m > saldo); const alcanza = PREMIOS_MILLAS.filter(p => p.m <= saldo).pop();
+        const premio = alcanza ? `<span class="badge badge-accent">Ya puede: ${alcanza.n}</span>` + (sig ? ` <span style="font-size:11px;color:var(--muted)">faltan ${sig.m - saldo} p/ ${sig.n}</span>` : '') : sig ? `<span style="font-size:12px;color:var(--muted)">Faltan ${sig.m - saldo} p/ ${sig.n}</span>` : '—';
+        const vence = prox ? `<span class="badge ${prox.vence <= semana ? 'badge-warn' : 'badge-blue'}">${venceProx} el ${f(prox.vence)}</span>` : '—';
+        const cel = c.celular ? `<a href="https://wa.me/549${escM(c.celular)}" target="_blank" rel="noopener" style="font-family:var(--font-mono);font-size:12px;color:var(--accent-text)">${escM(c.celular)}</a>` : (c.dni ? `<span style="font-size:12px;color:var(--muted)">DNI ${escM(c.dni)}</span>` : '—');
+        return `<tr><td><strong>${escM(c.nombre || '(Sin nombre)')}</strong></td><td>${cel}</td><td style="font-family:var(--font-mono);color:var(--accent-text);font-weight:700">${saldo}</td><td>${vence}</td><td>${premio}</td></tr>`;
+    }).join('') || `<tr><td colspan="5" class="empty">Todavía no hay socios. Se suman solos cuando la caja carga el celular del cliente.</td></tr>`;
+}
 function renderClientes() {
+    renderMillas();
     const mapa = {};
     window.db.ventas.forEach(v => {
         const clave = claveCliente(v);
         if (!mapa[clave]) mapa[clave] = { nombre: nombreCliente(v), pedidos: 0, compras: 0, total: 0, fav: {}, pagos: {}, ultimo: '' };
-        const qtyTotal = (v.items || []).reduce((sum, item) => sum + item.qty, 0);
+        const qtyTotal = (v.items || []).filter(i => !i.canje).reduce((sum, item) => sum + item.qty, 0);
         mapa[clave].pedidos += qtyTotal; mapa[clave].compras += 1; mapa[clave].total += v.total; mapa[clave].pagos[v.pago] = (mapa[clave].pagos[v.pago] || 0) + 1;
         if (v.fecha > mapa[clave].ultimo) mapa[clave].ultimo = v.fecha;
-        (v.items || []).forEach(item => { mapa[clave].fav[item.burger] = (mapa[clave].fav[item.burger] || 0) + item.qty; });
+        (v.items || []).filter(i => !i.canje).forEach(item => { mapa[clave].fav[item.burger] = (mapa[clave].fav[item.burger] || 0) + item.qty; });
     });
     const lista = Object.values(mapa).sort((a, b) => b.total - a.total);
     const totalPedidos = lista.reduce((a, c) => a + c.pedidos, 0);
