@@ -319,6 +319,7 @@ hr{border:none;border-top:1px solid var(--border);margin:1rem 0}
       <div class="nav-item" onclick="showSection('promociones')" data-s="promociones"><span class="nav-icon">★</span> Promociones</div>
       <div class="nav-item" onclick="showSection('cupones')" data-s="cupones"><span class="nav-icon">#</span> Cupones</div>
       <div class="nav-item" onclick="showSection('clientes')" data-s="clientes"><span class="nav-icon">◉</span> Clientes</div>
+      <div class="nav-item" onclick="showSection('millas')" data-s="millas"><span class="nav-icon">✈</span> Club de millas</div>
       <div class="nav-item" onclick="showSection('reportes')" data-s="reportes"><span class="nav-icon">↗</span> Reportes</div>
       <div class="nav-section">Gestión interna</div>
       <div class="nav-item" onclick="showSection('stock')" data-s="stock"><span class="nav-icon">▣</span> Stock</div>
@@ -583,15 +584,42 @@ hr{border:none;border-top:1px solid var(--border);margin:1rem 0}
       <div class="page-header"><div class="page-title">Clientes</div><div class="page-sub">Historial y estadísticas por cliente</div></div>
       <div class="metrics" id="clientes-metrics"></div>
       <div class="card">
-        <div class="card-title"><span class="icon">✈️</span> Club de millas</div>
+        <div class="card-title"><span class="icon">⚡</span> Clientes frecuentes</div>
+        <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Pedidos</th><th>Ticket prom.</th><th>Favorita</th><th>Método usual</th><th>Clasificación</th><th>Total gastado</th><th>Último pedido</th></tr></thead><tbody id="clientes-tabla"></tbody></table></div>
+      </div>
+    </div>
+
+    <div id="millas" class="section">
+      <div class="page-header"><div class="page-title">Club de millas</div><div class="page-sub">Socios, saldos, vencimientos y millas dobles.</div></div>
+      <div class="card">
+        <div class="card-title"><span class="icon">✈️</span> Millas dobles y socios</div>
         <label class="cp-chk" style="display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px"><input type="checkbox" id="millas-doble-hoy" onchange="toggleMillasDobles(this.checked)"> Millas dobles hoy</label>
         <div class="cp-nota" id="millas-doble-nota" style="margin-bottom:12px">Activalo los días que quieras dar el doble de millas. Se apaga solo a medianoche.</div>
         <div class="metrics" id="millas-metrics"></div>
         <div class="table-wrap" style="max-height:420px;overflow-y:auto"><table><thead style="position:sticky;top:0;background:var(--surface);z-index:1"><tr><th>Socio</th><th>Celular</th><th>Millas</th><th>Próximo vencimiento</th><th>Próximo premio</th></tr></thead><tbody id="millas-tabla"></tbody></table></div>
       </div>
       <div class="card">
-        <div class="card-title"><span class="icon">⚡</span> Clientes frecuentes</div>
-        <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Pedidos</th><th>Ticket prom.</th><th>Favorita</th><th>Método usual</th><th>Clasificación</th><th>Total gastado</th><th>Último pedido</th></tr></thead><tbody id="clientes-tabla"></tbody></table></div>
+        <div class="card-title"><span class="icon">🎁</span> Premios canjeables</div>
+        <div class="cp-nota" style="margin-bottom:12px">Editá nombre, millas y costo, agregá o quitá premios y tocá <strong>Guardar cambios</strong>. La app de caja los toma al instante. "Devolvés" es cuánto le regalás al cliente sobre lo que gastó para juntar esas millas (cada milla = $1.000 gastados).</div>
+        <div class="table-wrap"><table><thead><tr><th>Premio</th><th style="width:110px">Millas</th><th style="width:130px">Tu costo ($)</th><th>Devolvés</th><th style="width:70px">Activo</th><th style="width:50px"></th></tr></thead><tbody id="premios-tabla"></tbody></table></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center"><button class="btn btn-sm" type="button" onclick="premiosAgregar()">+ Agregar premio</button><span style="flex:1"></span><span id="premios-estado" style="font-size:12px;color:var(--muted)"></span><button class="btn btn-sm" type="button" onclick="premiosDescartar()">Descartar</button><button class="btn btn-primary btn-sm" type="button" onclick="premiosGuardar()">✓ Guardar cambios</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">💸</span> Costo de los canjes</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><label class="form-label" style="margin:0">Mes</label><input type="month" id="canjes-mes" style="width:auto" onchange="renderMillas()"></div>
+        <div class="metrics" id="canjes-metrics"></div>
+        <div class="table-wrap"><table><thead><tr><th>Premio</th><th>Canjes</th><th>Millas usadas</th><th>Costo total</th></tr></thead><tbody id="canjes-tabla"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon">📋</span> Reglas del programa</div>
+        <div class="table-wrap"><table><tbody>
+          <tr><td>Se suman</td><td><strong>1 milla cada $1.000</strong> gastados en comida (sin envío, descontando cupones)</td></tr>
+          <tr><td>Bienvenida</td><td><strong>30 millas</strong> la primera vez que el cliente da su celular o DNI</td></tr>
+          <tr><td>Vencimiento</td><td>Cada compra vence a los <strong>60 días</strong>; al canjear se usan primero las más viejas</td></tr>
+          <tr><td>Millas dobles</td><td>Solo los días que tildás el casillero de arriba</td></tr>
+          <tr><td>Premios</td><td id="reglas-premios"></td></tr>
+          <tr><td>Dónde se gestiona</td><td>Las millas se suman y se canjean desde la app de caja al confirmar cada pedido</td></tr>
+        </tbody></table></div>
       </div>
     </div>
 
@@ -2650,7 +2678,46 @@ function renderCaja() { const cajas=window.db.cajas.slice().sort((a,b)=>(b.fecha
 function calcularCaja(caja) { const ventas=window.db.ventas.filter(v=>v.fecha===caja.fecha).reduce((s,v)=>s+(v.total||0),0), gastos=window.db.gastos.filter(g=>g.fecha===caja.fecha).reduce((s,g)=>s+(g.monto||0),0); return {ventas,gastos,esperado:(caja.inicial||0)+ventas-gastos}; }
 
 // ===== Club de millas (los datos los escribe la app de caja: clientes/{id}.paquetes) =====
-const PREMIOS_MILLAS = [{ m: 20, n: 'Aderezo extra' }, { m: 30, n: 'Topping de bacon' }, { m: 100, n: 'Papas o bebida' }, { m: 200, n: 'Hamburguesa simple con papas' }];
+const PREMIOS_DEF = [{ id: 'aderezo', nombre: 'Aderezo extra', millas: 20, costo: 0, activo: true }, { id: 'bacon', nombre: 'Topping de bacon', millas: 30, costo: 0, activo: true }, { id: 'papas', nombre: 'Papas o bebida', millas: 100, costo: 0, activo: true }, { id: 'burger', nombre: 'Hamburguesa simple con papas', millas: 200, costo: 7000, activo: true }];
+function premiosGuardados() { const l = window.db.millasCfg?.premios; return Array.isArray(l) ? l : PREMIOS_DEF; }
+function premiosActivosM() { return premiosGuardados().filter(p => p && p.activo !== false && p.nombre && Number(p.millas) > 0).map(p => ({ id: p.id, m: Math.round(Number(p.millas)), n: p.nombre, costo: Number(p.costo) || 0 })).sort((a, b) => a.m - b.m); }
+let premiosBorrador = null; // copia en edición; null = mostrar lo guardado
+function premiosLista() { return premiosBorrador || premiosGuardados().map(p => ({ ...p })); }
+function premiosMarcar() { const e = document.getElementById('premios-estado'); if (e) e.innerHTML = premiosBorrador ? '<span style="color:var(--accent-text)">● Cambios sin guardar</span>' : ''; }
+function fmtPct(x) { return (Math.round(x * 10) / 10).toLocaleString('es-AR') + '%'; }
+function devolucionTxt(p) { const m = Number(p.millas) || 0, c = Number(p.costo) || 0; if (!m) return '—'; if (!c) return '<span style="color:var(--muted);font-size:12px">Cargá el costo</span>'; const pct = c / (m * 1000) * 100; return `<strong>${fmtPct(pct)}</strong> <span style="font-size:11px;color:var(--muted)">(${window.fmt(c / m)} por milla)</span>`; }
+function renderPremiosTabla() {
+    const tb = document.getElementById('premios-tabla'); if (!tb) return;
+    if (tb.contains(document.activeElement)) return; // no pisar lo que se está escribiendo
+    const l = premiosLista();
+    tb.innerHTML = l.map((p, i) => `<tr><td><input type="text" value="${escM(p.nombre)}" placeholder="Ej: Papas cheddar" oninput="premiosCampo(${i},'nombre',this.value)"></td><td><input type="number" min="1" step="1" value="${escM(p.millas)}" oninput="premiosCampo(${i},'millas',this.value)"></td><td><input type="number" min="0" step="100" value="${escM(p.costo || 0)}" oninput="premiosCampo(${i},'costo',this.value)"></td><td>${devolucionTxt(p)}</td><td><input type="checkbox" style="width:auto" ${p.activo !== false ? 'checked' : ''} onchange="premiosCampo(${i},'activo',this.checked)"></td><td><button class="btn btn-danger btn-sm" type="button" title="Quitar premio" onclick="premiosQuitar(${i})">✕</button></td></tr>`).join('') || `<tr><td colspan="6" class="empty">Sin premios. Agregá uno.</td></tr>`;
+    premiosMarcar();
+}
+window.premiosCampo = function (i, k, v) { const l = premiosBorrador || (premiosBorrador = premiosLista()); if (!l[i]) return; l[i][k] = (k === 'millas' || k === 'costo') ? (v === '' ? '' : Number(v)) : v; const fila = document.getElementById('premios-tabla')?.rows[i]; if (fila && fila.cells[3]) fila.cells[3].innerHTML = devolucionTxt(l[i]); premiosMarcar(); };
+window.premiosAgregar = function () { const l = premiosBorrador || (premiosBorrador = premiosLista()); l.push({ id: 'p' + Date.now().toString(36), nombre: '', millas: '', costo: 0, activo: true }); document.activeElement?.blur(); renderPremiosTabla(); const ins = document.querySelectorAll('#premios-tabla input[type="text"]'); ins[ins.length - 1]?.focus(); };
+window.premiosQuitar = function (i) { const l = premiosBorrador || (premiosBorrador = premiosLista()); const p = l[i]; if (!p) return; if (p.nombre && !confirm(`¿Quitar "${p.nombre}" de los premios? Los canjes ya hechos quedan en el historial.`)) return; l.splice(i, 1); document.activeElement?.blur(); renderPremiosTabla(); };
+window.premiosDescartar = function () { premiosBorrador = null; document.activeElement?.blur(); renderPremiosTabla(); };
+window.premiosGuardar = async function () {
+    const l = premiosLista().map(p => ({ id: p.id || ('p' + Math.random().toString(36).slice(2, 8)), nombre: String(p.nombre || '').trim(), millas: Math.round(Number(p.millas)), costo: Math.max(0, Number(p.costo) || 0), activo: p.activo !== false }));
+    const malo = l.find(p => !p.nombre || !(p.millas > 0));
+    if (malo) { alert('Cada premio necesita un nombre y una cantidad de millas mayor a 0.'); return; }
+    l.sort((a, b) => a.millas - b.millas);
+    try { await setDoc(doc(fsDb, 'config', 'millas'), { premios: l, actualizadoEn: Date.now() }, { merge: true }); premiosBorrador = null; document.activeElement?.blur(); window.toast('✓ Premios guardados'); renderMillas(); }
+    catch (e) { console.error(e); alert('No se pudieron guardar los premios. Puede que las reglas de Firebase no permitan escribir en "config".'); }
+};
+window.renderPremiosTabla = () => renderPremiosTabla(); window.renderMillas = () => renderMillas();
+function renderCanjes() {
+    const sel = document.getElementById('canjes-mes'); if (!sel) return;
+    if (!sel.value) sel.value = window.getHoy().slice(0, 7);
+    const mes = sel.value, ventasMes = (window.db.ventas || []).filter(v => (v.fecha || '').startsWith(mes));
+    const precioActual = n => (premiosGuardados().find(p => (p.nombre || '').toLowerCase() === String(n || '').toLowerCase()) || {}).costo || 0;
+    const grupos = {}; let costo = 0, millasUsadas = 0, cant = 0, millasDadas = 0;
+    ventasMes.forEach(v => { millasDadas += Number(v.millas) || 0; if (!v.canje) return; const c = v.canje, k = String(c.premio || '?').toLowerCase(), cc = c.costo != null && c.costo !== '' ? Number(c.costo) || 0 : precioActual(c.premio); if (!grupos[k]) grupos[k] = { n: c.premio || '?', cant: 0, millas: 0, costo: 0 }; grupos[k].cant++; grupos[k].millas += Number(c.millas) || 0; grupos[k].costo += cc; cant++; millasUsadas += Number(c.millas) || 0; costo += cc; });
+    const ventasTot = ventasMes.reduce((a, v) => a + (Number(v.total) || 0), 0);
+    document.getElementById('canjes-metrics').innerHTML = `<div class="metric"><div class="metric-label">Canjes</div><div class="metric-value neutral">${cant}</div></div><div class="metric"><div class="metric-label">Costo de los canjes</div><div class="metric-value red">${window.fmt(costo)}</div></div><div class="metric"><div class="metric-label">% de las ventas del mes</div><div class="metric-value ${ventasTot && costo / ventasTot > .05 ? 'red' : 'green'}">${ventasTot ? fmtPct(costo / ventasTot * 100) : '—'}</div></div><div class="metric"><div class="metric-label">Millas sumadas / usadas</div><div class="metric-value blue">${millasDadas.toLocaleString('es-AR')} / ${millasUsadas.toLocaleString('es-AR')}</div></div>`;
+    const filas = Object.values(grupos).sort((a, b) => b.costo - a.costo);
+    document.getElementById('canjes-tabla').innerHTML = filas.map(g => `<tr><td><strong>${escM(g.n.charAt(0).toUpperCase() + g.n.slice(1))}</strong></td><td style="font-family:var(--font-mono)">${g.cant}</td><td style="font-family:var(--font-mono)">${g.millas}</td><td style="font-family:var(--font-mono);color:var(--danger)">${window.fmt(g.costo)}</td></tr>`).join('') || `<tr><td colspan="4" class="empty">Sin canjes en este mes.</td></tr>`;
+}
 const escM = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function paquetesVigentesM(c) { const ahora = Date.now(); return (c.paquetes || []).filter(p => (p.restan || 0) > 0 && p.vence > ahora).sort((a, b) => a.vence - b.vence); }
 window.toggleMillasDobles = async function (activar) {
@@ -2659,6 +2726,8 @@ window.toggleMillasDobles = async function (activar) {
 };
 function renderMillas() {
     const chk = document.getElementById('millas-doble-hoy'); if (!chk) return;
+    renderPremiosTabla(); renderCanjes();
+    const rp = document.getElementById('reglas-premios'); if (rp) rp.textContent = premiosActivosM().map(p => p.m + ' → ' + p.n.toLowerCase()).join(' · ') || 'Sin premios activos';
     const activas = window.db.millasCfg?.dobleFecha === window.getHoy();
     chk.checked = activas;
     document.getElementById('millas-doble-nota').innerHTML = activas ? '<strong style="color:var(--accent-text)">✈️ Hoy cada pedido suma el doble de millas.</strong> Se apaga solo a medianoche.' : 'Activalo los días que quieras dar el doble de millas. Se apaga solo a medianoche.';
@@ -2666,11 +2735,12 @@ function renderMillas() {
     const socios = (window.db.clientes || []).filter(c => c.millasAlta).map(c => { const vig = paquetesVigentesM(c); const saldo = vig.reduce((a, p) => a + p.restan, 0); const prox = vig[0]; const venceProx = prox ? vig.filter(p => new Date(p.vence).toDateString() === new Date(prox.vence).toDateString()).reduce((a, p) => a + p.restan, 0) : 0; return { c, saldo, prox, venceProx }; }).sort((a, b) => b.saldo - a.saldo);
     const totalVig = socios.reduce((a, s) => a + s.saldo, 0);
     const porVencer = socios.filter(s => s.prox && s.prox.vence <= semana).length;
-    const conPremio = socios.filter(s => s.saldo >= PREMIOS_MILLAS[0].m).length;
+    const PR = premiosActivosM();
+    const conPremio = PR.length ? socios.filter(s => s.saldo >= PR[0].m).length : 0;
     document.getElementById('millas-metrics').innerHTML = `<div class="metric"><div class="metric-label">Socios</div><div class="metric-value neutral">${socios.length}</div></div><div class="metric"><div class="metric-label">Millas vigentes</div><div class="metric-value green">${totalVig.toLocaleString('es-AR')}</div></div><div class="metric"><div class="metric-label">Pueden canjear</div><div class="metric-value blue">${conPremio}</div></div><div class="metric"><div class="metric-label">Vencen en 7 días</div><div class="metric-value ${porVencer ? 'red' : 'neutral'}">${porVencer}</div></div>`;
     const f = ms => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
     document.getElementById('millas-tabla').innerHTML = socios.map(({ c, saldo, prox, venceProx }) => {
-        const sig = PREMIOS_MILLAS.find(p => p.m > saldo); const alcanza = PREMIOS_MILLAS.filter(p => p.m <= saldo).pop();
+        const sig = PR.find(p => p.m > saldo); const alcanza = PR.filter(p => p.m <= saldo).pop();
         const premio = alcanza ? `<span class="badge badge-accent">Ya puede: ${alcanza.n}</span>` + (sig ? ` <span style="font-size:11px;color:var(--muted)">faltan ${sig.m - saldo} p/ ${sig.n}</span>` : '') : sig ? `<span style="font-size:12px;color:var(--muted)">Faltan ${sig.m - saldo} p/ ${sig.n}</span>` : '—';
         const vence = prox ? `<span class="badge ${prox.vence <= semana ? 'badge-warn' : 'badge-blue'}">${venceProx} el ${f(prox.vence)}</span>` : '—';
         const cel = c.celular ? `<a href="https://wa.me/549${escM(c.celular)}" target="_blank" rel="noopener" style="font-family:var(--font-mono);font-size:12px;color:var(--accent-text)">${escM(c.celular)}</a>` : (c.dni ? `<span style="font-size:12px;color:var(--muted)">DNI ${escM(c.dni)}</span>` : '—');
