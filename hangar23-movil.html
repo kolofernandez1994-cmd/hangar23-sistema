@@ -158,8 +158,11 @@ function mensajeMillas(nombre,r){const primer=(nombre||'').trim().split(/\s+/)[0
   if(r.millas)L.push(`Con esta compra sumaste ${r.millas} millas${r.doble?' (¡hoy eran DOBLES!)':''}.`);
   L.push(`Tu saldo: ${saldo} millas.`);
   const PR=premiosActivos(),alcanza=PR.filter(p=>p.m<=saldo).pop(),prox=PR.find(p=>p.m>saldo);
-  if(alcanza)L.push(`🎁 Ya podés canjear ${alcanza.n} en tu próximo pedido.`);
-  if(prox)L.push(`Te faltan ${prox.m-saldo} millas para ${prox.n}.`);
+  if(alcanza)L.push(`🎁 Ya podés canjear ${alcanza.n} en tu próximo pedido. El canje es opcional: si preferís, seguí sumando para un premio mayor.`);
+  // Primer pedido en el club: mostrar siempre cuánto falta para la hamburguesa (el premio "estrella").
+  const estrella=PR.find(p=>/hamburguesa|burger/i.test(p.n))||PR[PR.length-1];
+  if(r.bienvenida&&estrella&&estrella.m>saldo){L.push(`🍔 Y te faltan solo ${estrella.m-saldo} millas para tu ${estrella.n.replace(/^(una?|el|la)\s+/i,'')} GRATIS.`)}
+  else if(prox)L.push(`Te faltan ${prox.m-saldo} millas para ${prox.n}.`);
   if(vig.length){const f=fechaCorta(vig[0].vence),cant=vig.filter(p=>fechaCorta(p.vence)===f).reduce((a,p)=>a+p.restan,0);L.push(`⏳ ${cant} millas vencen el ${f}. ¡Usalas antes!`)}
   return L.join('\n')}
 function mostrarMensajeMillas(msg,cel){const box=$('#millas-box');if(!msg){box.style.display='none';return}$('#millas-msg').textContent=msg;const wa=$('#millas-wa');if(cel){wa.href='https://wa.me/549'+cel+'?text='+encodeURIComponent(msg);wa.style.display='block'}else{wa.removeAttribute('href');wa.style.display='none'}$('#millas-copy').parentElement.style.gridTemplateColumns=cel?'2fr 1fr':'1fr';box.style.display='block'}
